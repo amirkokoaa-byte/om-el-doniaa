@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Om El Donia - Tourism in Egypt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- React & Babel -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              pharaonic: {
+                gold: '#d4af37',
+                blue: '#002e5d',
+                cream: '#fdfbf7',
+                dark: '#1a1a1a',
+                accent: '#c5a028'
+              }
+            },
+            fontFamily: {
+              sans: ['Cairo', 'sans-serif'],
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      body {
+        font-family: 'Cairo', sans-serif;
+      }
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1; 
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #d4af37; 
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #b5952f; 
+      }
+      .rtl { direction: rtl; }
+      .ltr { direction: ltr; }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fadeIn { animation: fadeIn 0.5s ease-out forwards; }
+    </style>
+  </head>
+  <body class="bg-pharaonic-cream text-pharaonic-dark min-h-screen flex flex-col">
+    <div id="root" class="flex-grow flex flex-col"></div>
+    
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      // --- DATA ---
+      const translations = {
+        appTitle: {
+          ar: 'أم الدنيا', en: 'Om El Donia', es: 'Om El Donia', fr: 'Om El Donia', 
+          pt: 'Om El Donia', ru: 'Ом Эль Дония', it: 'Om El Donia', de: 'Om El Donia', 
+          zh: '世界之母', ja: 'オム・エル・ドニア', tr: 'Om El Donia'
+        },
+        footerText: {
+          ar: 'مع تحيات المطور Amir Lamay',
+          en: 'Developed by Amir Lamay',
+          es: 'Desarrollado por Amir Lamay',
+          fr: 'Développé par Amir Lamay',
+          pt: 'Desenvolvido por Amir Lamay',
+          ru: 'Разработано Amir Lamay',
+          it: 'Sviluppato da Amir Lamay',
+          de: 'Entwickelt von Amir Lamay',
+          zh: '开发者 Amir Lamay',
+          ja: '開発者 Amir Lamay',
+          tr: 'Geliştirici Amir Lamay'
+        },
+        selectGovernorate: {
+          ar: 'اختر المحافظة', en: 'Select Governorate', es: 'Seleccionar Gobernación', fr: 'Sélectionner le Gouvernorat',
+          pt: 'Selecionar Província', ru: 'Выберите провинцию', it: 'Seleziona Governatorato', de: 'Gouvernement wählen',
+          zh: '选择省份', ja: '県を選択', tr: 'Valilik Seç'
+        },
+        viewLocation: {
+          ar: 'عرض الموقع', en: 'View Location', es: 'Ver Ubicación', fr: 'Voir la carte',
+          pt: 'Ver Localização', ru: 'На карте', it: 'Vedi Mappa', de: 'Karte ansehen',
+          zh: '查看地图', ja: '地図を表示', tr: 'Haritada Gör'
+        },
+        search: {
+          ar: 'بحث...', en: 'Search...', es: 'Buscar...', fr: 'Rechercher...',
+          pt: 'Procurar...', ru: 'Поиск...', it: 'Cerca...', de: 'Suchen...',
+          zh: '搜索...', ja: '検索...', tr: 'Ara...'
+        },
+        priceFrom: {
+          ar: 'يبدأ من', en: 'From', es: 'Desde', fr: 'Dès',
+          pt: 'De', ru: 'От', it: 'Da', de: 'Ab',
+          zh: '起价', ja: '〜から', tr: 'Başlangıç'
+        },
+        night: {
+          ar: 'ليلة', en: 'night', es: 'noche', fr: 'nuit',
+          pt: 'noite', ru: 'ночь', it: 'notte', de: 'Nacht',
+          zh: '晚', ja: '泊', tr: 'gece'
+        },
+        address: {
+          ar: 'العنوان', en: 'Address', es: 'Dirección', fr: 'Adresse',
+          pt: 'Endereço', ru: 'Адрес', it: 'Indirizzo', de: 'Adresse',
+          zh: '地址', ja: '住所', tr: 'Adres'
+        },
+        phone: {
+          ar: 'الهاتف', en: 'Phone', es: 'Teléfono', fr: 'Tél',
+          pt: 'Tel', ru: 'Тел', it: 'Tel', de: 'Tel',
+          zh: '电话', ja: '電話', tr: 'Tel'
+        },
+        call: {
+          ar: 'اتصال', en: 'Call', es: 'Llamar', fr: 'Appeler',
+          pt: 'Ligar', ru: 'Вызов', it: 'Chiama', de: 'Anrufen',
+          zh: '呼叫', ja: '電話', tr: 'Ara'
+        }
+      };
+
+      const sections = [
+        { id: 'attractions', label: { ar: 'المعالم السياحية', en: 'Attractions', es: 'Atracciones', fr: 'Attractions', pt: 'Atrações', ru: 'Достопримечательности', it: 'Attrazioni', de: 'Attraktionen', zh: '景点', ja: '観光', tr: 'Gezilecek Yerler' } },
+        { id: 'hotels', label: { ar: 'الفنادق', en: 'Hotels', es: 'Hoteles', fr: 'Hôtels', pt: 'Hotéis', ru: 'Отели', it: 'Hotel', de: 'Hotels', zh: '酒店', ja: 'ホテル', tr: 'Oteller' } },
+        { id: 'embassies', label: { ar: 'السفارات', en: 'Embassies', es: 'Embajadas', fr: 'Ambassades', pt: 'Embaixadas', ru: 'Посольства', it: 'Ambasciate', de: 'Botschaften', zh: '大使馆', ja: '大使館', tr: 'Büyükelçilikler' } },
+        { id: 'ministries', label: { ar: 'الوزارات', en: 'Ministries', es: 'Ministerios', fr: 'Ministères', pt: 'Ministérios', ru: 'Министерства', it: 'Ministeri', de: 'Ministerien', zh: '部委', ja: '省庁', tr: 'Bakanlıklar' } },
+        { id: 'emergency', label: { ar: 'الطوارئ', en: 'Emergency', es: 'Emergencia', fr: 'Urgence', pt: 'Emergência', ru: 'Экстренные', it: 'Emergenza', de: 'Notfall', zh: '紧急', ja: '緊急', tr: 'Acil' } },
+      ];
+
+      const governorates = [
+        { id: 'cairo', name: { ar: 'القاهرة', en: 'Cairo', es: 'El Cairo', fr: 'Le Caire', pt: 'Cairo', ru: 'Каир', it: 'Il Cairo', de: 'Kairo', zh: '开罗', ja: 'カイロ', tr: 'Kahire' } },
+        { id: 'giza', name: { ar: 'الجيزة', en: 'Giza', es: 'Guiza', fr: 'Gizeh', pt: 'Gizé', ru: 'Гиза', it: 'Giza', de: 'Gizeh', zh: '吉萨', ja: 'ギザ', tr: 'Giza' } },
+        { id: 'alexandria', name: { ar: 'الإسكندرية', en: 'Alexandria', es: 'Alejandría', fr: 'Alexandrie', pt: 'Alexandria', ru: 'Александрия', it: 'Alessandria', de: 'Alexandria', zh: '亚历山大', ja: 'アレクサンドリア', tr: 'İskenderiye' } },
+        { id: 'luxor', name: { ar: 'الأقصر', en: 'Luxor', es: 'Lúxor', fr: 'Louxor', pt: 'Luxor', ru: 'Луксор', it: 'Luxor', de: 'Luxor', zh: '卢克索', ja: 'ルクソール', tr: 'Luksor' } },
+        { id: 'aswan', name: { ar: 'أسوان', en: 'Aswan', es: 'Asuán', fr: 'Assouan', pt: 'Aswan', ru: 'Асуан', it: 'Assuan', de: 'Assuan', zh: '阿斯旺', ja: 'アスワン', tr: 'Asvan' } },
+        { id: 'south_sinai', name: { ar: 'جنوب سيناء', en: 'South Sinai', es: 'Sinaí del Sur', fr: 'Sinaï Sud', pt: 'Sinai do Sul', ru: 'Южный Синай', it: 'Sinai del Sud', de: 'Süd-Sinai', zh: '南西奈', ja: '南シナイ', tr: 'Güney Sina' } },
+        { id: 'red_sea', name: { ar: 'البحر الأحمر', en: 'Red Sea', es: 'Mar Rojo', fr: 'Mer Rouge', pt: 'Mar Vermelho', ru: 'Красное Море', it: 'Mar Rosso', de: 'Rotes Meer', zh: '红海', ja: '紅海', tr: 'Kızıldeniz' } },
+      ];
+
+      const attractions = [
+        {
+          id: 'c1', governorateId: 'cairo',
+          name: { ar: 'خان الخليلي', en: 'Khan el-Khalili' },
+          description: { ar: 'سوق تاريخي عريق في القاهرة القديمة، يعود للعصر المملوكي. يشتهر بمحلات الحرف اليدوية والمجوهرات والمقاهي التقليدية مثل مقهى الفيشاوي.', en: 'A major souk in the historic center of Islamic Cairo. established in the Mamluk era, famous for handmade crafts, jewelry, and historic cafes like El Fishawy.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Khan_el-Khalili_street.jpg/640px-Khan_el-Khalili_street.jpg'
+        },
+        {
+          id: 'c2', governorateId: 'cairo',
+          name: { ar: 'قلعة صلاح الدين الأيوبي', en: 'Cairo Citadel' },
+          description: { ar: 'حصن إسلامي مهيب يقع على تلة المقطم، بناه صلاح الدين الأيوبي. يضم مسجد محمد علي باشا ومتاحف حربية وقصوراً تاريخية.', en: 'A medieval Islamic fortification on Mokattam hill. It houses the Mosque of Muhammad Ali, military museums, and offers panoramic views of Cairo.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Cairo_Citadel_2.jpg/640px-Cairo_Citadel_2.jpg'
+        },
+        {
+          id: 'c3', governorateId: 'cairo',
+          name: { ar: 'المتحف المصري بالتحرير', en: 'The Egyptian Museum' },
+          description: { ar: 'أقدم متحف أثري في الشرق الأوسط، يضم أكثر من 120,000 قطعة أثرية، بما في ذلك كنوز الملك توت عنخ آمون والمومياوات الملكية.', en: 'Home to the most extensive collection of ancient Egyptian antiquities in the world, including the golden mask and treasures of Tutankhamun.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Egyptian_Museum_Outside.jpg/640px-Egyptian_Museum_Outside.jpg'
+        },
+        {
+          id: 'c4', governorateId: 'cairo',
+          name: { ar: 'برج القاهرة', en: 'Cairo Tower' },
+          description: { ar: 'برج خرساني بارتفاع 187 مترًا على جزيرة الزمالك، صُمم على شكل زهرة اللوتس. يوفر إطلالة بانورامية ساحرة على القاهرة والنيل.', en: 'A free-standing concrete tower in Zamalek. Standing 187m tall, it mimics a lotus plant and offers the best panoramic views of Cairo and the Nile.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Cairo_Tower_2008.jpg/640px-Cairo_Tower_2008.jpg'
+        },
+        {
+          id: 'c5', governorateId: 'cairo',
+          name: { ar: 'مسجد السلطان حسن', en: 'Mosque-Madrassa of Sultan Hassan' },
+          description: { ar: 'درة العمارة المملوكية، مسجد ومدرسة ضخمة تتميز بضخامة البناء ودقة الزخارف، يقع في ميدان القلعة.', en: 'A massive Mamluk era mosque and madrassa located near the Citadel. It is regarded as one of the finest examples of early Mamluk architecture.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Sultan_Hassan_Mosque_from_Citadel.jpg/640px-Sultan_Hassan_Mosque_from_Citadel.jpg'
+        },
+        {
+          id: 'g1', governorateId: 'giza',
+          name: { ar: 'أهرامات الجيزة', en: 'Giza Pyramid Complex' },
+          description: { ar: 'إحدى عجائب الدنيا السبع القديمة والوحيدة الباقية. تضم الهرم الأكبر (خوفو)، وهرم خفرع، وهرم منقرع، وتشهد على عظمة الهندسة المصرية القديمة.', en: 'The site of the iconic Great Pyramid of Giza, Pyramid of Khafre, and Pyramid of Menkaure. It is the last extant wonder of the ancient world.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/All_Gizah_Pyramids.jpg/640px-All_Gizah_Pyramids.jpg'
+        },
+        {
+          id: 'g2', governorateId: 'giza',
+          name: { ar: 'تمثال أبو الهول', en: 'Great Sphinx of Giza' },
+          description: { ar: 'تمثال لمخلوق أسطوري بجسد أسد ورأس إنسان، منحوت من الحجر الجيري، يقف حارسًا للهضبة منذ آلاف السنين.', en: 'A limestone statue of a reclining sphinx, a mythical creature with the body of a lion and the head of a human, guarding the Giza plateau.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Great_Sphinx_of_Giza_-_20080716a.jpg/640px-Great_Sphinx_of_Giza_-_20080716a.jpg'
+        },
+        {
+          id: 'g3', governorateId: 'giza',
+          name: { ar: 'المتحف المصري الكبير', en: 'Grand Egyptian Museum (GEM)' },
+          description: { ar: 'أكبر متحف أثري في العالم مخصص لحضارة واحدة. يقع بالقرب من الأهرامات ويضم المجموعة الكاملة لكنوز توت عنخ آمون.', en: 'The largest archaeological museum in the world dedicated to a single civilization. Located near the pyramids, it will house the full Tutankhamun collection.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Grand_Egyptian_Museum_construction_2019.jpg/640px-Grand_Egyptian_Museum_construction_2019.jpg'
+        },
+        {
+          id: 'g4', governorateId: 'giza',
+          name: { ar: 'هرم زوسر المدرج', en: 'Pyramid of Djoser (Saqqara)' },
+          description: { ar: 'أول هرم بني في مصر وأقدم بناء حجري ضخم في التاريخ، بناه المهندس إيمحتب في منطقة سقارة.', en: 'Located in Saqqara, it is the earliest colossal stone building in Egypt, built by Imhotep for King Djoser.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Saqqara_Pyramid_of_Djoser.jpg/640px-Saqqara_Pyramid_of_Djoser.jpg'
+        },
+        {
+          id: 'a1', governorateId: 'alexandria',
+          name: { ar: 'مكتبة الإسكندرية', en: 'Bibliotheca Alexandrina' },
+          description: { ar: 'صرح ثقافي عالمي يقع على ساحل البحر المتوسط، إحياءً لمكتبة الإسكندرية القديمة. تضم قاعة اطلاع ضخمة ومتاحف وقبة سماوية.', en: 'A major library and cultural center on the Mediterranean coast. It is a commemoration of the Library of Alexandria of antiquity.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Bibliotheca_Alexandrina_Plaza_2.jpg/640px-Bibliotheca_Alexandrina_Plaza_2.jpg'
+        },
+        {
+          id: 'a2', governorateId: 'alexandria',
+          name: { ar: 'قلعة قايتباي', en: 'Citadel of Qaitbay' },
+          description: { ar: 'قلعة دفاعية مهيبة تعود للقرن الخامس عشر، شيدت على أنقاض منارة الإسكندرية القديمة لحماية المدينة من الغزوات البحرية.', en: 'A 15th-century defensive fortress on the Mediterranean coast, built upon the ruins of the ancient Lighthouse of Alexandria.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Citadel_of_Qaitbay.jpg/640px-Citadel_of_Qaitbay.jpg'
+        },
+        {
+          id: 'a3', governorateId: 'alexandria',
+          name: { ar: 'كوبري ستانلي', en: 'Stanley Bridge' },
+          description: { ar: 'جسر أيقوني يمر فوق خليج ستانلي، يتميز بتصميمه المعماري الفريد وإضاءته الساحرة ليلاً، ويعتبر ممشى مفضل للزوار.', en: 'An architectural marvel passing over Stanley Bay. Famous for its towers and lighting at night, it offers beautiful sea views.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Stanley_Bridge_Alexandria.jpg/640px-Stanley_Bridge_Alexandria.jpg'
+        },
+        {
+          id: 'a4', governorateId: 'alexandria',
+          name: { ar: 'حدائق المنتزه', en: 'Montaza Palace Gardens' },
+          description: { ar: 'مجموعة حدائق ملكية تاريخية واسعة تطل على البحر، تضم قصر المنتزه وقصر السلاملك، وتتميز بأشجارها النادرة وشواطئها.', en: 'Extensive royal gardens overlooking the Mediterranean, containing the Montaza Palace and Salamlek Palace, known for rare plants and beaches.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Montaza_Palace_Alexandria.jpg/640px-Montaza_Palace_Alexandria.jpg'
+        },
+        {
+          id: 'l1', governorateId: 'luxor',
+          name: { ar: 'معبد الكرنك', en: 'Karnak Temple Complex' },
+          description: { ar: 'أكبر دار للعبادة بنيت على وجه الأرض، مجمع هائل من المعابد والأعمدة والمسلات، استمر بناؤه لأكثر من 1500 عام.', en: 'The largest religious building ever constructed. A vast mix of decayed temples, chapels, pylons, and other buildings.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Karnak_Temple_Complex_2.jpg/640px-Karnak_Temple_Complex_2.jpg'
+        },
+        {
+          id: 'l2', governorateId: 'luxor',
+          name: { ar: 'وادي الملوك', en: 'Valley of the Kings' },
+          description: { ar: 'موقع دفن ملوك الدولة الحديثة، يقع في الضفة الغربية للأقصر. يضم مقبرة توت عنخ آمون ومقابر رمسيس وسيتي الأول.', en: 'The burial site of pharaohs of the New Kingdom. Famous for the discovery of the tomb of Tutankhamun and its intricate wall paintings.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Valley_of_the_Kings_Panorama.jpg/640px-Valley_of_the_Kings_Panorama.jpg'
+        },
+        {
+          id: 'l3', governorateId: 'luxor',
+          name: { ar: 'معبد الأقصر', en: 'Luxor Temple' },
+          description: { ar: 'معبد مصري قديم ضخم يقع على الضفة الشرقية لنهر النيل، أسسه أمنحتب الثالث وأكمله رمسيس الثاني.', en: 'A large Ancient Egyptian temple complex located on the east bank of the Nile River, founded by Amenhotep III and Ramesses II.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Luxor_Temple_at_Night.jpg/640px-Luxor_Temple_at_Night.jpg'
+        },
+        {
+          id: 'as1', governorateId: 'aswan',
+          name: { ar: 'معبد أبو سمبل', en: 'Abu Simbel Temples' },
+          description: { ar: 'معبدان صخريان ضخمان للملك رمسيس الثاني وزوجته نفرتاري، يشتهران بظاهرة تعامد الشمس مرتين في العام.', en: 'Two massive rock temples originally carved out of the mountainside during the reign of Ramesses II, famous for the solar alignment phenomenon.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Abu_Simbel_Temple_May_2008.jpg/640px-Abu_Simbel_Temple_May_2008.jpg'
+        },
+        {
+          id: 'as2', governorateId: 'aswan',
+          name: { ar: 'معبد فيلة', en: 'Philae Temple' },
+          description: { ar: 'جزيرة ساحرة تحتضن معبد الإلهة إيزيس، تم تفكيكه ونقله بالكامل إلى جزيرة أجيليكا لحمايته من الغرق.', en: 'An island-based temple complex dedicated to the goddess Isis. It was dismantled and relocated to Agilkia Island to save it from flooding.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Philae_Temple_2008.jpg/640px-Philae_Temple_2008.jpg'
+        },
+        {
+          id: 'as3', governorateId: 'aswan',
+          name: { ar: 'السد العالي', en: 'Aswan High Dam' },
+          description: { ar: 'معجزة هندسية حديثة، سد ركامي يحمي مصر من الفيضان والجفاف ويولد الكهرباء، وشكل خلفه بحيرة ناصر.', en: 'A rock-fill dam built across the Nile in Aswan. It controls flooding, generates electricity, and created Lake Nasser, one of the largest man-made lakes.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Aswan_High_Dam_wall_view.JPG/640px-Aswan_High_Dam_wall_view.JPG'
+        },
+        {
+          id: 'ss1', governorateId: 'south_sinai',
+          name: { ar: 'دير سانت كاترين', en: 'Saint Catherine\'s Monastery' },
+          description: { ar: 'أحد أقدم الأديرة العاملة في العالم، يقع عند سفح جبل سيناء. مسجل كموقع تراث عالمي لليونسكو.', en: 'One of the oldest working Christian monasteries in the world, located at the foot of Mount Sinai. A UNESCO World Heritage Site.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Saint_Catherine_Sinai.jpg/640px-Saint_Catherine_Sinai.jpg'
+        },
+        {
+          id: 'ss2', governorateId: 'south_sinai',
+          name: { ar: 'محمية رأس محمد', en: 'Ras Mohammed National Park' },
+          description: { ar: 'محمية طبيعية خلابة تقع عند التقاء خليجي السويس والعقبة، تشتهر بالشعاب المرجانية والأسماك الملونة.', en: 'A national park at the southern tip of the Sinai Peninsula, world-renowned for its coral reefs and scuba diving sites.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Ras_Muhammad_National_Park.jpg/640px-Ras_Muhammad_National_Park.jpg'
+        },
+        {
+          id: 'rs1', governorateId: 'red_sea',
+          name: { ar: 'الجفتون', en: 'Giftun Island' },
+          description: { ar: 'جزيرة رملية رائعة بالقرب من الغردقة، تشتهر بشاطئ المحمية ومياهها الفيروزية الصافية المثالية للسباحة والغطس.', en: 'A sandy island near Hurghada known for Mahmya beach, crystal clear turquoise waters, and excellent snorkeling opportunities.' },
+          image: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Mahmya_Beach_Giftun_Island.jpg/640px-Mahmya_Beach_Giftun_Island.jpg'
+        }
+      ];
+
+      const hotels = [
+        { id: 'hc1', governorateId: 'cairo', name: { ar: 'فندق ماريوت القاهرة وكازينو عمر الخيام', en: 'Cairo Marriott Hotel & Omar Khayyam Casino' }, address: { ar: 'الزمالك', en: 'Zamalek' }, priceStart: 180, currency: '$' },
+        { id: 'hc2', governorateId: 'cairo', name: { ar: 'فورسيزونز نايل بلازا', en: 'Four Seasons Hotel Cairo at Nile Plaza' }, address: { ar: 'جاردن سيتي', en: 'Garden City' }, priceStart: 350, currency: '$' },
+        { id: 'hc3', governorateId: 'cairo', name: { ar: 'فندق النيل ريتز كارلتون', en: 'The Nile Ritz-Carlton' }, address: { ar: 'ميدان التحرير', en: 'Tahrir Square' }, priceStart: 300, currency: '$' },
+        { id: 'hc4', governorateId: 'cairo', name: { ar: 'فندق فيرمونت نايل سيتي', en: 'Fairmont Nile City' }, address: { ar: 'رملة بولاق', en: 'Ramlet Beaulac' }, priceStart: 150, currency: '$' },
+        { id: 'hc5', governorateId: 'cairo', name: { ar: 'فندق سميراميس إنتركونتيننتال', en: 'Semiramis InterContinental' }, address: { ar: 'كورنيش النيل', en: 'Nile Corniche' }, priceStart: 160, currency: '$' },
+        { id: 'hc6', governorateId: 'cairo', name: { ar: 'فندق سوفيتيل الجزيرة', en: 'Sofitel Cairo Nile El Gezirah' }, address: { ar: 'الجزيرة', en: 'El Gezirah' }, priceStart: 190, currency: '$' },
+        { id: 'hc7', governorateId: 'cairo', name: { ar: 'فندق كمبنسكي النيل', en: 'Kempinski Nile Hotel' }, address: { ar: 'جاردن سيتي', en: 'Garden City' }, priceStart: 220, currency: '$' },
+        { id: 'hc8', governorateId: 'cairo', name: { ar: 'فندق إنتركونتيننتال سيتي ستارز', en: 'InterContinental Citystars' }, address: { ar: 'مدينة نصر', en: 'Nasr City' }, priceStart: 170, currency: '$' },
+        { id: 'hc9', governorateId: 'cairo', name: { ar: 'فندق سانت ريجيس القاهرة', en: 'The St. Regis Cairo' }, address: { ar: 'بولاق', en: 'Boulaq' }, priceStart: 320, currency: '$' },
+        { id: 'hc10', governorateId: 'cairo', name: { ar: 'فندق رمسيس هيلتون', en: 'Ramses Hilton' }, address: { ar: 'وسط البلد', en: 'Downtown' }, priceStart: 110, currency: '$' },
+        { id: 'hg1', governorateId: 'giza', name: { ar: 'فندق ماريوت مينا هاوس', en: 'Marriott Mena House' }, address: { ar: 'شارع الهرم', en: 'Pyramids Road' }, priceStart: 250, currency: '$' },
+        { id: 'hg2', governorateId: 'giza', name: { ar: 'فندق شتايجنبرجر الأهرامات', en: 'Steigenberger Pyramids Cairo' }, address: { ar: 'ميدان الرماية', en: 'Remaya Square' }, priceStart: 120, currency: '$' },
+        { id: 'hg3', governorateId: 'giza', name: { ar: 'حياة ريجنسي كايرو ويست', en: 'Hyatt Regency Cairo West' }, address: { ar: 'السادس من أكتوبر', en: '6th of October' }, priceStart: 180, currency: '$' },
+        { id: 'hg4', governorateId: 'giza', name: { ar: 'فندق ميركيور سفنكس', en: 'Mercure Cairo Le Sphinx' }, address: { ar: 'الجيزة', en: 'Giza' }, priceStart: 80, currency: '$' },
+        { id: 'hg5', governorateId: 'giza', name: { ar: 'فندق موفنبيك الهرم', en: 'Mövenpick Hotel Cairo - Media City' }, address: { ar: 'مدينة السادس من أكتوبر', en: '6th of October City' }, priceStart: 100, currency: '$' },
+        { id: 'hg6', governorateId: 'giza', name: { ar: 'فندق هلنان دريم لاند', en: 'Helnan Dreamland Hotel' }, address: { ar: 'دريم لاند', en: 'Dreamland' }, priceStart: 90, currency: '$' },
+        { id: 'hg7', governorateId: 'giza', name: { ar: 'فندق لو ميريديان الهرم', en: 'Le Méridien Pyramids' }, address: { ar: 'ميدان الرماية', en: 'El Remaya Square' }, priceStart: 110, currency: '$' },
+        { id: 'hg8', governorateId: 'giza', name: { ar: 'فندق فورسيزونز فيرست ريزيدنس', en: 'Four Seasons First Residence' }, address: { ar: 'الجيزة', en: 'Giza' }, priceStart: 280, currency: '$' },
+        { id: 'ha1', governorateId: 'alexandria', name: { ar: 'فورسيزونز سان ستيفانو', en: 'Four Seasons Hotel Alexandria' }, address: { ar: 'سان ستيفانو', en: 'San Stefano' }, priceStart: 300, currency: '$' },
+        { id: 'ha2', governorateId: 'alexandria', name: { ar: 'فندق شتايجنبرجر سيسيل', en: 'Steigenberger Cecil Hotel' }, address: { ar: 'محطة الرمل', en: 'El Raml Station' }, priceStart: 120, currency: '$' },
+        { id: 'ha3', governorateId: 'alexandria', name: { ar: 'فندق هيلتون الكورنيش', en: 'Hilton Alexandria Corniche' }, address: { ar: 'سيدي بشر', en: 'Sidi Bishr' }, priceStart: 130, currency: '$' },
+        { id: 'ha4', governorateId: 'alexandria', name: { ar: 'فندق هلنان فلسطين', en: 'Helnan Palestine Hotel' }, address: { ar: 'المنتزه', en: 'Montaza' }, priceStart: 150, currency: '$' },
+        { id: 'ha5', governorateId: 'alexandria', name: { ar: 'فندق وندسور بالاس', en: 'Windsor Palace Hotel' }, address: { ar: 'محطة الرمل', en: 'El Raml Station' }, priceStart: 80, currency: '$' },
+        { id: 'ha6', governorateId: 'alexandria', name: { ar: 'فندق توليب الإسكندرية', en: 'Tolip Hotel Alexandria' }, address: { ar: 'مصطفى كامل', en: 'Mostafa Kamel' }, priceStart: 100, currency: '$' },
+        { id: 'ha7', governorateId: 'alexandria', name: { ar: 'فندق شيراتون المنتزه', en: 'Sheraton Montazah Hotel' }, address: { ar: 'المنتزه', en: 'Montaza' }, priceStart: 110, currency: '$' },
+        { id: 'ha8', governorateId: 'alexandria', name: { ar: 'فندق راديسون بلو', en: 'Radisson Blu Hotel' }, address: { ar: 'برج العرب', en: 'Borg El Arab' }, priceStart: 95, currency: '$' },
+        { id: 'hl1', governorateId: 'luxor', name: { ar: 'سوفيتيل وينتر بالاس', en: 'Sofitel Winter Palace Luxor' }, address: { ar: 'شارع الكورنيش', en: 'Corniche St' }, priceStart: 220, currency: '$' },
+        { id: 'hl2', governorateId: 'luxor', name: { ar: 'هيلتون الأقصر', en: 'Hilton Luxor Resort & Spa' }, address: { ar: 'الكرنك', en: 'Karnak' }, priceStart: 140, currency: '$' },
+        { id: 'hl3', governorateId: 'luxor', name: { ar: 'فندق شتايجنبرجر نايل بالاس', en: 'Steigenberger Nile Palace' }, address: { ar: 'شارع خالد بن الوليد', en: 'Khaled Ben El Walid St' }, priceStart: 100, currency: '$' },
+        { id: 'hl4', governorateId: 'luxor', name: { ar: 'فندق سونستا سان جورج', en: 'Sonesta St. George Hotel' }, address: { ar: 'شارع الكورنيش', en: 'Corniche St' }, priceStart: 90, currency: '$' },
+        { id: 'hl5', governorateId: 'luxor', name: { ar: 'فندق جولي فيل', en: 'Jolie Ville Hotel & Spa' }, address: { ar: 'جزيرة الملوك', en: 'Kings Island' }, priceStart: 85, currency: '$' },
+        { id: 'hl6', governorateId: 'luxor', name: { ar: 'فندق إيتاب الأقصر', en: 'Etabe Luxor Hotel' }, address: { ar: 'شارع الكورنيش', en: 'Corniche St' }, priceStart: 50, currency: '$' },
+        { id: 'hl7', governorateId: 'luxor', name: { ar: 'بافيليون وينتر الأقصر', en: 'Pavillon Winter Luxor' }, address: { ar: 'شارع الكورنيش', en: 'Corniche St' }, priceStart: 110, currency: '$' },
+        { id: 'has1', governorateId: 'aswan', name: { ar: 'سوفيتيل ليجند أولد كتراكت', en: 'Sofitel Legend Old Cataract' }, address: { ar: 'شارع أبطال التحرير', en: 'Abtal El Tahrir St' }, priceStart: 350, currency: '$' },
+        { id: 'has2', governorateId: 'aswan', name: { ar: 'فندق موفنبيك أسوان', en: 'Mövenpick Resort Aswan' }, address: { ar: 'جزيرة إلفنتين', en: 'Elephantine Island' }, priceStart: 140, currency: '$' },
+        { id: 'has3', governorateId: 'aswan', name: { ar: 'فندق توليب أسوان', en: 'Tolip Aswan Hotel' }, address: { ar: 'الكورنيش', en: 'Corniche' }, priceStart: 90, currency: '$' },
+        { id: 'has4', governorateId: 'aswan', name: { ar: 'فندق بسمة', en: 'Basma Hotel Aswan' }, address: { ar: 'تل الفنادق', en: 'Hotels Hill' }, priceStart: 70, currency: '$' },
+        { id: 'has5', governorateId: 'aswan', name: { ar: 'فندق سيتي ماكس', en: 'Citymax Hotel Aswan' }, address: { ar: 'الكورنيش', en: 'Corniche' }, priceStart: 60, currency: '$' },
+        { id: 'hss1', governorateId: 'south_sinai', name: { ar: 'فندق ريكسوس شرم الشيخ', en: 'Rixos Sharm El Sheikh' }, address: { ar: 'خليج نبق', en: 'Nabq Bay' }, priceStart: 250, currency: '$' },
+        { id: 'hss2', governorateId: 'south_sinai', name: { ar: 'فورسيزونز شرم الشيخ', en: 'Four Seasons Resort Sharm El Sheikh' }, address: { ar: 'رأس نصراني', en: 'Ras Nasrani' }, priceStart: 300, currency: '$' },
+        { id: 'hss3', governorateId: 'south_sinai', name: { ar: 'شتايجنبرجر ألكازار', en: 'Steigenberger Alcazar' }, address: { ar: 'خليج نبق', en: 'Nabq Bay' }, priceStart: 200, currency: '$' },
+        { id: 'hss4', governorateId: 'south_sinai', name: { ar: 'فندق سافوي شرم الشيخ', en: 'Savoy Sharm El Sheikh' }, address: { ar: 'سوهو سكوير', en: 'Soho Square' }, priceStart: 150, currency: '$' },
+        { id: 'hss5', governorateId: 'south_sinai', name: { ar: 'فندق البارون', en: 'Baron Resort' }, address: { ar: 'رأس نصراني', en: 'Ras Nasrani' }, priceStart: 160, currency: '$' },
+        { id: 'hss6', governorateId: 'south_sinai', name: { ar: 'فندق الباتروس رويال مودرنا', en: 'Albatros Royal Moderna' }, address: { ar: 'خليج نبق', en: 'Nabq Bay' }, priceStart: 120, currency: '$' },
+        { id: 'hrs1', governorateId: 'red_sea', name: { ar: 'شتايجنبرجر الداو بيتش', en: 'Steigenberger ALDAU Beach Hotel' }, address: { ar: 'الممشى السياحي', en: 'Yussif Afifi Road' }, priceStart: 180, currency: '$' },
+        { id: 'hrs2', governorateId: 'red_sea', name: { ar: 'فندق البارون بالاس', en: 'Baron Palace Sahl Hasheesh' }, address: { ar: 'سهل حشيش', en: 'Sahl Hasheesh' }, priceStart: 200, currency: '$' },
+        { id: 'hrs3', governorateId: 'red_sea', name: { ar: 'فندق ريكسوس مجاويش', en: 'Rixos Premium Magawish' }, address: { ar: 'الغردقة', en: 'Hurghada' }, priceStart: 250, currency: '$' },
+        { id: 'hrs4', governorateId: 'red_sea', name: { ar: 'فندق كمبنسكي سوما باي', en: 'Kempinski Hotel Soma Bay' }, address: { ar: 'سوما باي', en: 'Soma Bay' }, priceStart: 220, currency: '$' },
+        { id: 'hrs5', governorateId: 'red_sea', name: { ar: 'فندق جاز أكوامارين', en: 'Jaz Aquamarine Resort' }, address: { ar: 'الغردقة', en: 'Hurghada' }, priceStart: 130, currency: '$' },
+      ];
+
+      const embassies = [
+        { id: 'e1', country: { ar: 'الولايات المتحدة الأمريكية', en: 'United States of America' }, address: { ar: '5 شارع توفيق دياب، جاردن سيتي', en: '5 Tawfik Diab St, Garden City' }, phone: '02 27973300' },
+        { id: 'e2', country: { ar: 'المملكة المتحدة', en: 'United Kingdom' }, address: { ar: '7 شارع أحمد راغب، جاردن سيتي', en: '7 Ahmed Ragheb St, Garden City' }, phone: '02 27916000' },
+        { id: 'e3', country: { ar: 'فرنسا', en: 'France' }, address: { ar: '29 شارع الجيزة', en: '29 Giza St' }, phone: '02 35673200' },
+        { id: 'e4', country: { ar: 'ألمانيا', en: 'Germany' }, address: { ar: '2 شارع برلين، الزمالك', en: '2 Berlin St, Zamalek' }, phone: '02 27282000' },
+        { id: 'e5', country: { ar: 'إيطاليا', en: 'Italy' }, address: { ar: '15 شارع عبد الرحمن فهمي، جاردن سيتي', en: '15 Abdel Rahman Fahmy St, Garden City' }, phone: '02 27943194' },
+        { id: 'e6', country: { ar: 'روسيا', en: 'Russia' }, address: { ar: '95 شارع الجيزة', en: '95 Giza St' }, phone: '02 37489354' },
+        { id: 'e7', country: { ar: 'الصين', en: 'China' }, address: { ar: '14 شارع بهجت علي، الزمالك', en: '14 Bahgat Ali St, Zamalek' }, phone: '02 27361219' },
+        { id: 'e8', country: { ar: 'المملكة العربية السعودية', en: 'Saudi Arabia' }, address: { ar: '2 شارع أحمد نسيم، الجيزة', en: '2 Ahmed Nessim St, Giza' }, phone: '02 37625000' },
+        { id: 'e9', country: { ar: 'الإمارات العربية المتحدة', en: 'United Arab Emirates' }, address: { ar: '4 شارع ابن سينا، الجيزة', en: '4 Ibn Sina St, Giza' }, phone: '02 37766101' },
+        { id: 'e10', country: { ar: 'الكويت', en: 'Kuwait' }, address: { ar: '12 شارع نبيل الوقاد، الدقي', en: '12 Nabil El Wakkad St, Dokki' }, phone: '02 37602688' },
+        { id: 'e11', country: { ar: 'اليابان', en: 'Japan' }, address: { ar: '81 كورنيش النيل، المعادي', en: '81 Corniche El Nil, Maadi' }, phone: '02 25285910' },
+        { id: 'e12', country: { ar: 'إسبانيا', en: 'Spain' }, address: { ar: '41 شارع إسماعيل محمد، الزمالك', en: '41 Ismail Mohamed St, Zamalek' }, phone: '02 27355396' },
+        { id: 'e13', country: { ar: 'سويسرا', en: 'Switzerland' }, address: { ar: '10 شارع عبد الخالق ثروت، وسط البلد', en: '10 Abdel Khalek Tharwat St, Downtown' }, phone: '02 25758284' },
+        { id: 'e14', country: { ar: 'كندا', en: 'Canada' }, address: { ar: '26 شارع كامل الشناوي، جاردن سيتي', en: '26 Kamel El Shenawy St, Garden City' }, phone: '02 27918700' },
+        { id: 'e15', country: { ar: 'أستراليا', en: 'Australia' }, address: { ar: '1097 كورنيش النيل، جاردن سيتي', en: '1097 Corniche El Nil, Garden City' }, phone: '02 27706600' },
+        { id: 'e16', country: { ar: 'البرازيل', en: 'Brazil' }, address: { ar: '1125 كورنيش النيل، ماسبيرو', en: '1125 Corniche El Nil, Maspero' }, phone: '02 24619860' },
+        { id: 'e17', country: { ar: 'الهند', en: 'India' }, address: { ar: '5 شارع عزيز أباظة، الزمالك', en: '5 Aziz Abaza St, Zamalek' }, phone: '02 27360052' },
+        { id: 'e18', country: { ar: 'تركيا', en: 'Turkey' }, address: { ar: '25 شارع الفلكي، باب اللوق', en: '25 El Falaky St, Bab El Louk' }, phone: '02 27978400' },
+        { id: 'e19', country: { ar: 'اليونان', en: 'Greece' }, address: { ar: '18 شارع عائشة التيمورية، جاردن سيتي', en: '18 Aisha El Taymouria St, Garden City' }, phone: '02 27950443' },
+        { id: 'e20', country: { ar: 'هولندا', en: 'Netherlands' }, address: { ar: '18 شارع حسن صبري، الزمالك', en: '18 Hassan Sabry St, Zamalek' }, phone: '02 27395500' },
+        { id: 'e21', country: { ar: 'كوريا الجنوبية', en: 'South Korea' }, address: { ar: '3 شارع بولس حنا، الدقي', en: '3 Boulos Hanna St, Dokki' }, phone: '02 37611234' },
+        { id: 'e22', country: { ar: 'الأردن', en: 'Jordan' }, address: { ar: '6 شارع باسم الكاتب، الدقي', en: '6 Bassem El Kateb St, Dokki' }, phone: '02 37485566' },
+        { id: 'e23', country: { ar: 'فلسطين', en: 'Palestine' }, address: { ar: '35 شارع النهضة، الدقي', en: '35 Al Nahda St, Dokki' }, phone: '02 33384761' },
+        { id: 'e24', country: { ar: 'السويد', en: 'Sweden' }, address: { ar: '13 شارع محمد مظهر، الزمالك', en: '13 Mohamed Mazhar St, Zamalek' }, phone: '02 27289200' },
+        { id: 'e25', country: { ar: 'النمسا', en: 'Austria' }, address: { ar: '21 شارع النيل، الجيزة', en: '21 El Nile St, Giza' }, phone: '02 35702975' },
+      ];
+
+      const ministries = [
+        { id: 'm1', name: { ar: 'وزارة الدفاع', en: 'Ministry of Defense' }, address: { ar: 'كوبري القبة، القاهرة', en: 'Kobri Al Qobba, Cairo' }, hotline: 'N/A' },
+        { id: 'm2', name: { ar: 'وزارة الداخلية', en: 'Ministry of Interior' }, address: { ar: 'القاهرة الجديدة', en: 'New Cairo' }, hotline: '02 24860000' },
+        { id: 'm3', name: { ar: 'وزارة الخارجية', en: 'Ministry of Foreign Affairs' }, address: { ar: 'ماسبيرو، كورنيش النيل', en: 'Maspero, Nile Corniche' }, hotline: '02 25746161' },
+        { id: 'm4', name: { ar: 'وزارة المالية', en: 'Ministry of Finance' }, address: { ar: 'أبراج المالية، مدينة نصر', en: 'Ministry of Finance Towers, Nasr City' }, hotline: '16408' },
+        { id: 'm5', name: { ar: 'وزارة السياحة والآثار', en: 'Ministry of Tourism & Antiquities' }, address: { ar: 'العباسية، القاهرة', en: 'Abbassia, Cairo' }, hotline: '19654' },
+        { id: 'm6', name: { ar: 'وزارة الصحة والسكان', en: 'Ministry of Health & Population' }, address: { ar: 'شارع مجلس الشعب، وسط البلد', en: 'Magles El Shaab St, Downtown' }, hotline: '105' },
+        { id: 'm7', name: { ar: 'وزارة التربية والتعليم', en: 'Ministry of Education' }, address: { ar: 'شارع الفلكي، القاهرة', en: 'El Falaky St, Cairo' }, hotline: '19368' },
+        { id: 'm8', name: { ar: 'وزارة التعليم العالي', en: 'Ministry of Higher Education' }, address: { ar: 'حي السفارات، مدينة نصر', en: 'Embassy District, Nasr City' }, hotline: '15998' },
+        { id: 'm9', name: { ar: 'وزارة الإسكان والمرافق', en: 'Ministry of Housing' }, address: { ar: 'شارع القصر العيني', en: 'Kasr El Aini St' }, hotline: '02 27921440' },
+        { id: 'm10', name: { ar: 'وزارة الكهرباء والطاقة', en: 'Ministry of Electricity' }, address: { ar: 'العباسية، القاهرة', en: 'Abbassia, Cairo' }, hotline: '121' },
+        { id: 'm11', name: { ar: 'وزارة البترول', en: 'Ministry of Petroleum' }, address: { ar: 'حي الزهور، مدينة نصر', en: 'El Zohoor District, Nasr City' }, hotline: '19096' },
+        { id: 'm12', name: { ar: 'وزارة النقل', en: 'Ministry of Transport' }, address: { ar: 'مدينة نصر', en: 'Nasr City' }, hotline: '19487' },
+        { id: 'm13', name: { ar: 'وزارة الاتصالات', en: 'Ministry of Communications (MCIT)' }, address: { ar: 'القرية الذكية', en: 'Smart Village' }, hotline: '155' },
+        { id: 'm14', name: { ar: 'وزارة الزراعة', en: 'Ministry of Agriculture' }, address: { ar: 'الدقي، الجيزة', en: 'Dokki, Giza' }, hotline: '19561' },
+        { id: 'm15', name: { ar: 'وزارة الموارد المائية والري', en: 'Ministry of Water Resources' }, address: { ar: 'الوراق، الجيزة', en: 'Warraq, Giza' }, hotline: '02 35449420' },
+        { id: 'm16', name: { ar: 'وزارة العدل', en: 'Ministry of Justice' }, address: { ar: 'لاظوغلي، وسط البلد', en: 'Lazoghly, Downtown' }, hotline: '02 27922264' },
+        { id: 'm17', name: { ar: 'وزارة التضامن الاجتماعي', en: 'Ministry of Social Solidarity' }, address: { ar: 'العجوزة، الجيزة', en: 'Agouza, Giza' }, hotline: '16439' },
+        { id: 'm18', name: { ar: 'وزارة الشباب والرياضة', en: 'Ministry of Youth & Sports' }, address: { ar: 'المهندسين، الجيزة', en: 'Mohandessin, Giza' }, hotline: '19133' },
+        { id: 'm19', name: { ar: 'وزارة البيئة', en: 'Ministry of Environment' }, address: { ar: 'المعادي، القاهرة', en: 'Maadi, Cairo' }, hotline: '19808' },
+        { id: 'm20', name: { ar: 'وزارة الثقافة', en: 'Ministry of Culture' }, address: { ar: 'الزمالك، القاهرة', en: 'Zamalek, Cairo' }, hotline: '02 27350193' },
+        { id: 'm21', name: { ar: 'وزارة التموين', en: 'Ministry of Supply' }, address: { ar: 'وسط البلد', en: 'Downtown' }, hotline: '19280' },
+        { id: 'm22', name: { ar: 'وزارة القوى العاملة', en: 'Ministry of Manpower' }, address: { ar: 'مدينة نصر', en: 'Nasr City' }, hotline: '19468' },
+        { id: 'm23', name: { ar: 'وزارة التخطيط', en: 'Ministry of Planning' }, address: { ar: 'مدينة نصر', en: 'Nasr City' }, hotline: '02 24014609' },
+        { id: 'm24', name: { ar: 'وزارة التعاون الدولي', en: 'Ministry of International Cooperation' }, address: { ar: 'وسط البلد', en: 'Downtown' }, hotline: '02 23910008' },
+        { id: 'm25', name: { ar: 'وزارة التجارة والصناعة', en: 'Ministry of Trade & Industry' }, address: { ar: 'جاردن سيتي', en: 'Garden City' }, hotline: '19591' },
+        { id: 'm26', name: { ar: 'وزارة التنمية المحلية', en: 'Ministry of Local Development' }, address: { ar: 'الدقي', en: 'Dokki' }, hotline: '02 33377222' },
+        { id: 'm27', name: { ar: 'وزارة الطيران المدني', en: 'Ministry of Civil Aviation' }, address: { ar: 'طريق المطار', en: 'Airport Road' }, hotline: '02 22677610' },
+        { id: 'm28', name: { ar: 'وزارة الإنتاج الحربي', en: 'Ministry of Military Production' }, address: { ar: 'القاهرة', en: 'Cairo' }, hotline: '19827' },
+        { id: 'm29', name: { ar: 'وزارة الأوقاف', en: 'Ministry of Awqaf' }, address: { ar: 'باب اللوق', en: 'Bab El Louk' }, hotline: '02 23926365' },
+        { id: 'm30', name: { ar: 'وزارة الهجرة', en: 'Ministry of Emigration' }, address: { ar: 'المهندسين', en: 'Mohandessin' }, hotline: '19787' },
+      ];
+
+      const emergencyServices = [
+        { id: 'em1', name: { ar: 'الإسعاف', en: 'Ambulance' }, number: '123', icon: '🚑' },
+        { id: 'em2', name: { ar: 'الشرطة', en: 'Police' }, number: '122', icon: '🚓' },
+        { id: 'em3', name: { ar: 'المطافئ', en: 'Fire Department' }, number: '180', icon: '🚒' },
+        { id: 'em4', name: { ar: 'شرطة السياحة', en: 'Tourist Police' }, number: '126', icon: '👮' },
+        { id: 'em5', name: { ar: 'طوارئ الكهرباء', en: 'Electricity Emergency' }, number: '121', icon: '⚡' },
+        { id: 'em6', name: { ar: 'طوارئ الغاز', en: 'Gas Emergency' }, number: '129', icon: '🔥' },
+        { id: 'em7', name: { ar: 'المرور', en: 'Traffic Police' }, number: '128', icon: '🚦' },
+        { id: 'em8', name: { ar: 'طوارئ المياه', en: 'Water Emergency' }, number: '125', icon: '💧' },
+      ];
+
+      // --- APP COMPONENT ---
+      const getTrans = (obj, lang) => {
+        if (!obj) return '';
+        return obj[lang] || obj['en'] || obj['ar'] || '';
+      };
+
+      function App() {
+        const [lang, setLang] = useState('ar');
+        const [activeSection, setActiveSection] = useState('attractions');
+        const [time, setTime] = useState(new Date());
+        const [selectedGov, setSelectedGov] = useState('cairo');
+        const [searchQuery, setSearchQuery] = useState('');
+
+        useEffect(() => {
+          const timer = setInterval(() => setTime(new Date()), 1000);
+          return () => clearInterval(timer);
+        }, []);
+
+        const isRTL = lang === 'ar';
+        const t = (key) => getTrans(translations[key], lang);
+
+        const filteredAttractions = attractions.filter(a => a.governorateId === selectedGov);
+        const filteredHotels = hotels.filter(h => h.governorateId === selectedGov);
+        
+        const filteredEmbassies = embassies.filter(e => 
+          getTrans(e.country, lang).toLowerCase().includes(searchQuery.toLowerCase()) || 
+          getTrans(e.country, 'en').toLowerCase().includes(searchQuery.toLowerCase())
+        );
+
+        const filteredMinistries = ministries.filter(m => 
+          getTrans(m.name, lang).toLowerCase().includes(searchQuery.toLowerCase()) ||
+          getTrans(m.name, 'en').toLowerCase().includes(searchQuery.toLowerCase())
+        );
+
+        const formatTime = (date) => {
+          return date.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+          });
+        };
+
+        const openMap = (query) => {
+          window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query + ', Egypt')}`, '_blank');
+        };
+
+        return (
+          <div className={`min-h-screen flex flex-col bg-pharaonic-cream/30 ${isRTL ? 'rtl' : 'ltr'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+            
+            {/* --- HEADER --- */}
+            <header className="bg-pharaonic-blue text-white shadow-xl sticky top-0 z-50 border-b-4 border-pharaonic-gold">
+              <div className="container mx-auto px-4 py-3">
+                <div className="flex flex-col md:flex-row justify-between items-center gap-4 relative">
+                  
+                  {/* 1. Date & Time */}
+                  <div className="text-xs md:text-sm font-medium opacity-90 order-2 md:order-1 text-center md:text-start w-full md:w-1/3 text-pharaonic-gold">
+                     {formatTime(time)}
+                  </div>
+
+                  {/* 2. Title */}
+                  <h1 className="text-3xl md:text-4xl font-extrabold tracking-wider order-1 md:order-2 w-full md:w-1/3 text-center text-white drop-shadow-md">
+                    {t('appTitle')}
+                  </h1>
+
+                  {/* 3. Language Switcher */}
+                  <div className="order-3 w-full md:w-1/3 flex justify-center md:justify-end">
+                    <div className="relative">
+                      <select 
+                        value={lang}
+                        onChange={(e) => setLang(e.target.value)}
+                        className="appearance-none bg-pharaonic-dark text-pharaonic-gold px-4 py-1 pr-8 rounded font-bold cursor-pointer border border-pharaonic-gold focus:outline-none focus:ring-2 focus:ring-pharaonic-gold hover:bg-black transition-colors"
+                      >
+                        <option value="ar">العربية</option>
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
+                        <option value="es">Español</option>
+                        <option value="de">Deutsch</option>
+                        <option value="it">Italiano</option>
+                        <option value="ru">Русский</option>
+                        <option value="pt">Português</option>
+                        <option value="tr">Türkçe</option>
+                        <option value="zh">中文</option>
+                        <option value="ja">日本語</option>
+                      </select>
+                      <div className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${isRTL ? 'left-2' : 'right-2'} text-pharaonic-gold`}>
+                        ▼
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Navigation Tabs */}
+              <nav className="bg-black/20 backdrop-blur-sm mt-2 border-t border-white/10">
+                <div className="container mx-auto flex overflow-x-auto no-scrollbar justify-start md:justify-center px-2 pt-2 gap-1 md:gap-2">
+                  {sections.map(sec => (
+                    <button
+                      key={sec.id}
+                      onClick={() => {
+                        setActiveSection(sec.id);
+                        setSearchQuery(''); 
+                      }}
+                      className={`whitespace-nowrap px-4 md:px-6 py-3 rounded-t-lg font-bold text-sm md:text-base transition-all duration-200 border-b-4 ${
+                        activeSection === sec.id 
+                          ? 'border-pharaonic-gold bg-pharaonic-cream text-pharaonic-blue translate-y-[1px]' 
+                          : 'border-transparent text-gray-300 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      {getTrans(sec.label, lang)}
+                    </button>
+                  ))}
+                </div>
+              </nav>
+            </header>
+
+            {/* --- MAIN CONTENT --- */}
+            <main className="flex-grow container mx-auto px-4 py-8 max-w-7xl">
+              
+              {/* VIEW: ATTRACTIONS */}
+              {activeSection === 'attractions' && (
+                <div className="space-y-6 animate-fadeIn">
+                  <div className="bg-white p-6 rounded-xl shadow-lg border-s-8 border-pharaonic-gold flex flex-col md:flex-row items-center gap-4">
+                    <label className="text-pharaonic-blue font-bold text-lg whitespace-nowrap">{t('selectGovernorate')}:</label>
+                    <select 
+                      value={selectedGov} 
+                      onChange={(e) => setSelectedGov(e.target.value)}
+                      className="w-full md:w-auto flex-grow p-3 border-2 border-gray-200 rounded-lg text-lg bg-gray-50 text-pharaonic-dark focus:border-pharaonic-gold focus:ring-0 outline-none transition-colors"
+                    >
+                      {governorates.map(gov => (
+                        <option key={gov.id} value={gov.id}>{getTrans(gov.name, lang)}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {filteredAttractions.map((item) => (
+                      <div key={item.id} className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 group border border-gray-100 flex flex-col h-full">
+                        <div className="h-64 overflow-hidden relative">
+                          <img 
+                            src={item.image} 
+                            alt={getTrans(item.name, lang)} 
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                            loading="lazy"
+                            onError={(e) => {
+                              e.target.src = `https://placehold.co/600x400/e2e8f0/1e293b?text=${encodeURIComponent(getTrans(item.name, 'en'))}`;
+                            }}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex items-end">
+                            <h3 className="text-xl md:text-2xl font-bold text-white p-4 drop-shadow-lg leading-tight">
+                              {getTrans(item.name, lang)}
+                            </h3>
+                          </div>
+                        </div>
+                        <div className="p-6 flex-grow flex flex-col">
+                          <p className="text-gray-600 mb-6 leading-relaxed flex-grow text-justify">
+                            {getTrans(item.description, lang)}
+                          </p>
+                          <button 
+                            onClick={() => openMap(getTrans(item.name, 'en'))}
+                            className="w-full mt-auto bg-pharaonic-blue text-white py-3 rounded-xl font-bold hover:bg-pharaonic-gold hover:text-pharaonic-blue transition-all shadow-md active:scale-95 flex items-center justify-center gap-2"
+                          >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            {t('viewLocation')}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    {filteredAttractions.length === 0 && (
+                      <div className="col-span-full text-center py-20 text-gray-500 bg-white rounded-xl shadow-inner">
+                        No attractions listed for this governorate yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW: HOTELS */}
+              {activeSection === 'hotels' && (
+                <div className="space-y-6 animate-fadeIn">
+                   <div className="bg-white p-6 rounded-xl shadow-lg border-s-8 border-pharaonic-gold flex flex-col md:flex-row items-center gap-4">
+                    <label className="text-pharaonic-blue font-bold text-lg whitespace-nowrap">{t('selectGovernorate')}:</label>
+                    <select 
+                      value={selectedGov} 
+                      onChange={(e) => setSelectedGov(e.target.value)}
+                      className="w-full md:w-auto flex-grow p-3 border-2 border-gray-200 rounded-lg text-lg bg-gray-50 text-pharaonic-dark focus:border-pharaonic-gold focus:ring-0 outline-none"
+                    >
+                      {governorates.map(gov => (
+                        <option key={gov.id} value={gov.id}>{getTrans(gov.name, lang)}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {filteredHotels.map((item) => (
+                      <div key={item.id} className="bg-white rounded-xl shadow-md p-6 border-l-4 border-pharaonic-blue hover:shadow-xl transition-all duration-300 group">
+                        <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+                          <div>
+                            <h3 className="text-xl font-bold text-pharaonic-blue mb-2 group-hover:text-pharaonic-gold transition-colors">{getTrans(item.name, lang)}</h3>
+                            <p className="text-gray-500 mb-2 flex items-center gap-1">
+                              <span className="text-pharaonic-gold">📍</span> {getTrans(item.address, lang)}
+                            </p>
+                          </div>
+                          <div className="bg-green-50 text-green-700 px-4 py-2 rounded-lg text-sm font-bold border border-green-100 whitespace-nowrap self-start">
+                             {t('priceFrom')} <span className="text-lg">{item.currency}{item.priceStart}</span> / {t('night')}
+                          </div>
+                        </div>
+                        <div className="mt-6 pt-4 border-t border-gray-100 flex justify-end">
+                           <button 
+                            onClick={() => openMap(getTrans(item.name, 'en') + ' ' + getTrans(item.address, 'en'))}
+                            className="text-pharaonic-blue font-bold hover:text-pharaonic-gold hover:underline flex items-center gap-2 transition-colors"
+                          >
+                            {t('viewLocation')} →
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                     {filteredHotels.length === 0 && (
+                      <div className="col-span-full text-center py-20 text-gray-500 bg-white rounded-xl shadow-inner">
+                        Coming soon...
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW: EMBASSIES */}
+              {activeSection === 'embassies' && (
+                <div className="space-y-6 animate-fadeIn">
+                  <div className="bg-white p-4 rounded-xl shadow-md">
+                    <input 
+                      type="text"
+                      placeholder={t('search')}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full p-3 border rounded-lg bg-gray-50 focus:ring-2 focus:ring-pharaonic-gold outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {filteredEmbassies.map((item) => (
+                      <div key={item.id} className="bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow p-6 border border-gray-100">
+                        <div className="flex items-center gap-4 mb-4 pb-4 border-b border-gray-100">
+                          <div className="w-12 h-12 rounded-full bg-pharaonic-blue text-white flex items-center justify-center font-bold text-xl shrink-0">
+                            {getTrans(item.country, 'en').charAt(0)}
+                          </div>
+                          <h3 className="text-lg font-bold text-gray-800 leading-tight">{getTrans(item.country, lang)}</h3>
+                        </div>
+                        <div className="space-y-3 text-sm text-gray-600">
+                          <p className="flex items-start gap-2">
+                            <span className="font-semibold text-pharaonic-blue shrink-0">{t('address')}:</span> 
+                            <span>{getTrans(item.address, lang)}</span>
+                          </p>
+                          <p className="flex items-center gap-2">
+                            <span className="font-semibold text-pharaonic-blue">{t('phone')}:</span> 
+                            <a href={`tel:${item.phone}`} className="text-green-600 hover:underline font-mono font-bold">{item.phone}</a>
+                          </p>
+                        </div>
+                        <button 
+                          onClick={() => openMap(`Embassy of ${getTrans(item.country, 'en')} in Egypt`)}
+                          className="mt-6 w-full py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-600 hover:bg-pharaonic-gold hover:text-white hover:border-transparent transition-all font-semibold text-sm"
+                        >
+                          {t('viewLocation')}
+                        </button>
+                      </div>
+                    ))}
+                    {filteredEmbassies.length === 0 && (
+                      <div className="col-span-full text-center py-10 text-gray-400">
+                        No results found.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW: MINISTRIES */}
+              {activeSection === 'ministries' && (
+                <div className="space-y-6 animate-fadeIn">
+                  <div className="bg-white p-4 rounded-xl shadow-md">
+                    <input 
+                      type="text"
+                      placeholder={t('search')}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full p-3 border rounded-lg bg-gray-50 focus:ring-2 focus:ring-pharaonic-gold outline-none"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {filteredMinistries.map((item) => (
+                      <div key={item.id} className="bg-white rounded-xl shadow-md p-6 border-s-4 border-pharaonic-gold hover:bg-gray-50 transition-colors flex flex-col">
+                        <h3 className="text-xl font-bold text-pharaonic-blue mb-2">{getTrans(item.name, lang)}</h3>
+                        <p className="text-gray-500 mb-6">{getTrans(item.address, lang)}</p>
+                        
+                        <div className="mt-auto flex gap-4">
+                          <a href={`tel:${item.hotline}`} className="flex-1 bg-pharaonic-blue/10 text-pharaonic-blue py-2 px-4 rounded-lg hover:bg-pharaonic-blue hover:text-white transition-colors text-center font-bold border border-pharaonic-blue/20">
+                            📞 {item.hotline}
+                          </a>
+                          <button 
+                            onClick={() => openMap(getTrans(item.name, 'en'))}
+                            className="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-200 transition-colors text-center font-bold"
+                          >
+                            📍 Map
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    {filteredMinistries.length === 0 && (
+                      <div className="col-span-full text-center py-10 text-gray-400">
+                        No results found.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW: EMERGENCY */}
+              {activeSection === 'emergency' && (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 animate-fadeIn">
+                  {emergencyServices.map((item) => (
+                    <div key={item.id} className="bg-white rounded-2xl shadow-lg p-6 border-b-4 border-red-500 flex flex-col items-center text-center hover:scale-105 transition-transform cursor-pointer group">
+                      <div className="w-20 h-20 rounded-full bg-red-50 flex items-center justify-center text-4xl mb-4 group-hover:bg-red-100 transition-colors">
+                        {item.icon}
+                      </div>
+                      <h3 className="text-lg font-bold text-gray-800 mb-4 h-12 flex items-center">{getTrans(item.name, lang)}</h3>
+                      <a href={`tel:${item.number}`} className="text-3xl font-black text-red-600 hover:text-red-700 font-mono tracking-widest block bg-red-50 w-full py-3 rounded-xl border border-red-100 mb-2">
+                        {item.number}
+                      </a>
+                      <span className="text-xs text-gray-400 font-bold uppercase tracking-wide">{t('call')}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+            </main>
+
+            {/* --- FOOTER --- */}
+            <footer className="bg-pharaonic-dark text-pharaonic-gold text-center py-8 border-t-4 border-pharaonic-gold mt-auto">
+              <div className="container mx-auto px-4">
+                <p className="font-bold text-xl mb-2">{getTrans(translations.footerText, lang)}</p>
+                <div className="w-16 h-1 bg-pharaonic-gold/50 mx-auto my-4 rounded-full"></div>
+                <p className="text-sm text-gray-400">© {new Date().getFullYear()} Om El Donia. All Rights Reserved.</p>
+              </div>
+            </footer>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
